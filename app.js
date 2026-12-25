@@ -1,18 +1,25 @@
 import { SONGS } from './songs.js';
 import {
   ERAS,
-  LENGTHS,
+  LEVELS,
+  ROUND_CHOICES,
+  ROUND_SONGS,
   STEPS,
-  canSwap,
   createGame,
   currentIndex,
+  currentRound,
   currentSlot,
   offer,
   poolProblems,
   reduce,
   restoreGame,
+  roundCount,
   scores,
+  spareFor,
+  worth,
 } from './game.js';
+import { encodeAnswers } from './answers.js';
+import { $, el, store } from './browser.js';
 
 const TEAMS = [
   { name: 'Team Gabbar', motif: 'star' },
@@ -21,6 +28,9 @@ const TEAMS = [
   { name: 'Team Anarkali', motif: 'diya' },
 ];
 const ERA_NAMES = { gold: '1950s to 1970s', retro: '1980s and 1990s', modern: '2000s to now' };
+const LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const LEVEL_STAKES = { easy: 'Easy', medium: 'Medium, double points', hard: 'Hard, triple points' };
+const DEFAULT_ROUNDS = 2;
 const MAX_FETCHES = 6;
 const FETCH_TIMEOUT_MS = 20000;
 const DECODE_TIMEOUT_MS = 8000;
@@ -28,6 +38,7 @@ const OFFER_SWAP_AFTER_MS = 6000;
 const NUDGE_SECONDS = 0.5;
 const LATEST_START = 28;
 const CLIP_SECONDS = 30;
+const OPENING_SECONDS = 3;
 const PLAYBACK_RMS = 0.12;
 const QUIET_RMS = 0.02;
 
@@ -35,19 +46,6 @@ const songsById = new Map(SONGS.map((song) => [song.id, song]));
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* Small helpers */
-
-const $ = (id) => document.getElementById(id);
-
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key === 'data') Object.assign(node.dataset, value);
-    else if (key.startsWith('aria-') || key === 'for') node.setAttribute(key, value);
-    else node[key] = value;
-  }
-  node.append(...children.filter((child) => child !== null));
-  return node;
-}
 
 function icon(name) {
   const template = document.createElement('template');
@@ -59,42 +57,25 @@ const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 const listNames = (names) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
-/* Storage. GitHub Pages sites of one account share an origin, so every key is prefixed. */
-
-const store = {
-  read(key) {
-    try {
-      return JSON.parse(localStorage.getItem(`name-that-tune.${key}`));
-    } catch {
-      return null;
-    }
-  },
-  write(key, value) {
-    try {
-      localStorage.setItem(`name-that-tune.${key}`, JSON.stringify(value));
-    } catch {
-      console.warn('This browser is not saving the game, so a refresh will lose it.');
-    }
-  },
-};
+/* State */
 
 function readSetup() {
   const saved = store.read('setup');
   return {
     teamCount: [2, 3, 4].includes(saved?.teamCount) ? saved.teamCount : 2,
     names: TEAMS.map((team, i) => saved?.names?.[i] || team.name),
-    length: LENGTHS.includes(saved?.length) ? saved.length : LENGTHS[0],
+    rounds: ROUND_CHOICES.includes(saved?.rounds) ? saved.rounds : DEFAULT_ROUNDS,
   };
 }
 
-/* State */
-
 const setup = readSetup();
 const vetoed = new Set(store.read('vetoed') ?? []);
-const nudges = store.read('nudges') ?? {};
+const nudges = store.read('starts') ?? {};
 let played = new Set(store.read('played') ?? []);
 let game = restoreGame(store.read('game'), SONGS);
 let listOpen = false;
+/** False once the host skips the answers, so that a swap does not offer them again. */
+let hostHasAnswers = store.read('hostHasAnswers') ?? true;
 /** The current song's clip. @type {{ status: 'loading' | 'ready' | 'failed', buffer: Promise<AudioBuffer> } | null} */
 let clip = null;
 /** The sound now playing or about to. @type {{ key: string, startedAt: number, seconds: number, halt?: () => void } | null} */
@@ -140,25 +121,31 @@ const clipData = new Map();
 const covers = new Map();
 const decoder = new OfflineAudioContext(2, 1, 44100);
 
+const requestClip = (song) =>
+  fetchSlot(async () => {
+    const response = await fetch(song.previewUrl, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`Clip request failed with ${response.status}`);
+    return response.arrayBuffer();
+  });
+
 function fetchClip(song) {
   if (!clipData.has(song.id)) {
-    const data = fetchSlot(async () => {
-      const response = await fetch(song.previewUrl, {
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      });
-      if (!response.ok) throw new Error(`Clip request failed with ${response.status}`);
-      return response.arrayBuffer();
-    });
+    const data = requestClip(song);
     data.catch(() => clipData.delete(song.id));
     clipData.set(song.id, data);
   }
   return clipData.get(song.id);
 }
 
+const decode = (data) =>
+  withTimeout(decoder.decodeAudioData(data.slice(0)), DECODE_TIMEOUT_MS);
+
 async function decodeClip(song) {
   const data = await fetchClip(song);
   try {
-    return await withTimeout(decoder.decodeAudioData(data.slice(0)), DECODE_TIMEOUT_MS);
+    return await decode(data);
   } catch (error) {
     clipData.delete(song.id);
     throw error;
@@ -178,10 +165,15 @@ function fetchCover(song) {
   return covers.get(song.id);
 }
 
+/** Loads the rest of this round, the next round, and a spare for every kind of song in this round. */
 function preload() {
-  const upcoming = game.slots.slice(currentIndex(game)).map((slot) => slot.id);
-  const spares = ERAS.flatMap((era) => game.bench[era].slice(0, 1));
-  for (const id of [...upcoming.slice(0, 2), ...spares, ...upcoming.slice(2)]) {
+  const roundStart = currentRound(game) * ROUND_SONGS;
+  const upcoming = game.slots.slice(currentIndex(game), roundStart + 2 * ROUND_SONGS);
+  const spares = game.slots
+    .slice(roundStart, roundStart + ROUND_SONGS)
+    .map((slot) => spareFor(game, slot))
+    .filter(Boolean);
+  for (const { id } of [...upcoming.slice(0, 2), ...spares, ...upcoming.slice(2)]) {
     const song = songsById.get(id);
     fetchClip(song).catch(() => {});
     fetchCover(song);
@@ -303,8 +295,7 @@ function markPlayed(song) {
 function playStep() {
   if (clip.status !== 'ready') return;
   const song = currentSong();
-  const isWholeClip = game.step === STEPS.length - 1;
-  play('step', clip.buffer, isWholeClip ? 0 : startOf(song), STEPS[game.step].seconds);
+  play('step', clip.buffer, startOf(song), STEPS[game.step].seconds);
   markPlayed(song);
 }
 
@@ -326,18 +317,20 @@ function dispatch(action) {
     cueClip();
   }
   render();
+  if (hostHasAnswers && playingOrder(game) !== playingOrder(before)) openAnswers('changed');
   return true;
 }
 
-function startGame(teams, length) {
-  if (poolProblems({ songs: SONGS, length, vetoed }).length) return leaveGame();
-  const drawn = createGame({ songs: SONGS, teams, length, vetoed, played, random: Math.random });
+function startGame(teams, rounds) {
+  if (poolProblems({ songs: SONGS, rounds, vetoed }).length) return leaveGame();
+  const drawn = createGame({ songs: SONGS, teams, rounds, vetoed, played, random: Math.random });
   ({ game } = drawn);
   played = new Set(drawn.played);
   store.write('game', game);
   store.write('played', drawn.played);
   wakeAudio();
   enterGame();
+  openAnswers('start');
 }
 
 function enterGame() {
@@ -365,6 +358,63 @@ function reveal(action) {
   playWholeClip();
 }
 
+/* The host's answers */
+
+const ANSWER_WORDS = {
+  start: {
+    title: 'Answers for the host',
+    note: 'Host: scan this for the answers. Everyone else, look away.',
+    go: 'Start playing',
+  },
+  asked: {
+    title: 'Answers for the host',
+    note: 'Host: scan this for the answers. Everyone else, look away.',
+    go: 'Keep playing',
+  },
+  changed: {
+    title: 'The songs changed',
+    note: 'Host: the answers on your phone are out of date. Scan this again.',
+    go: 'Keep playing',
+  },
+};
+
+const playingOrder = (game) => game.slots.map((slot) => slot.id).join();
+
+function rememberAnswers(has) {
+  hostHasAnswers = has;
+  store.write('hostHasAnswers', has);
+}
+
+function openAnswers(reason) {
+  const { title, note, go } = ANSWER_WORDS[reason];
+  $('answers-title').textContent = title;
+  $('answers-note').textContent = note;
+  $('answers-go').textContent = go;
+  $('answers-skip').hidden = reason !== 'start';
+
+  const page = new URL('host.html', location.href).href;
+  const code = encodeAnswers({ songs: SONGS, slots: game.slots, round: currentRound(game) });
+  $('answers-link').href = `${page}#${code}`;
+  drawCode(`${page}#`, code);
+  rememberAnswers(true);
+  $('answers').returnValue = '';
+  $('answers').showModal();
+}
+
+async function drawCode(address, code) {
+  $('qr').replaceChildren();
+  try {
+    const { qrcode } = await import('./vendor/qrcode-generator.js');
+    const qr = qrcode(0, 'M');
+    qr.addData(address, 'Byte');
+    qr.addData(code, 'Alphanumeric');
+    qr.make();
+    $('qr').innerHTML = qr.createSvgTag({ cellSize: 1, margin: 4, scalable: true });
+  } catch {
+    $('qr').textContent = "The code didn't load. Close this and press Answers to try again.";
+  }
+}
+
 /* Painting */
 
 function render() {
@@ -382,14 +432,19 @@ function paintSetup() {
   $('team-names').querySelectorAll('label').forEach((label, i) => {
     label.hidden = i >= setup.teamCount;
   });
-  const problems = poolProblems({ songs: SONGS, length: setup.length, vetoed });
-  const describe = ({ kind, era, have, need }) =>
-    kind === 'era'
-      ? `${ERA_NAMES[era]} has ${count(have, 'song')} switched on and needs ${need}.`
-      : `${count(have, 'song')} switched on and ${need} needed.`;
+  $('game-size').textContent =
+    `${count(setup.rounds * ROUND_SONGS, 'song')}. Each round starts easy and gets harder.`;
+
+  const problems = poolProblems({ songs: SONGS, rounds: setup.rounds, vetoed });
+  const shown = problems
+    .slice(0, 2)
+    .map(({ era, level, have, need }) => `${LEVEL_NAMES[level]} ${ERA_NAMES[era]} has ${have} and needs ${need}.`);
+  const hiddenCount = problems.length - shown.length;
+  if (hiddenCount) shown.push(`${count(hiddenCount, 'other group')} ${hiddenCount === 1 ? 'is' : 'are'} short too.`);
   $('pool-problem').hidden = !problems.length;
+  $('rules').hidden = problems.length > 0;
   $('pool-problem').textContent = problems.length
-    ? `Too few songs. ${problems.map(describe).join(' ')} Switch some on in the song list.`
+    ? `Too few songs. ${shown.join(' ')} Switch some on in the song list.`
     : '';
   $('start').disabled = problems.length > 0;
 }
@@ -400,21 +455,26 @@ function paintGame() {
   const next = STEPS[game.step + 1];
 
   $('game').dataset.phase = game.phase;
+  $('game').toggleAttribute('data-round-over', !isPlaying && isRoundOver());
   $('bauble').dataset.clip = clip.status;
   $('undo').disabled = !game.previous;
-  $('offer-points').textContent = step.points;
+  $('round-label').textContent = placeInGame();
+  paintLevel(currentSlot(game).level);
+  $('offer-points').textContent = worth(game, game.step);
   $('play-step').textContent = clip.status === 'loading' ? 'Loading' : count(step.seconds, 'second');
   $('play').hidden = clip.status === 'failed';
   $('play').disabled = clip.status !== 'ready';
   $('failed').hidden = clip.status !== 'failed';
-  $('swap').hidden = !canSwap(game);
-  $('more').disabled = !next || clip.status !== 'ready';
-  $('more-label').textContent = !next
-    ? 'That was all of it'
-    : next.seconds === CLIP_SECONDS
-      ? `Hear all ${next.seconds} seconds`
-      : `Hear ${next.seconds} seconds`;
-  $('more-cost').textContent = next ? `Then it is worth ${next.points} points` : 'Guess or give up';
+  $('swap').hidden = !spareFor(game, currentSlot(game));
+  $('more').hidden = !next;
+  $('more').disabled = clip.status !== 'ready';
+  if (next) {
+    $('more-label').textContent = `Hear ${count(next.seconds, 'second')}`;
+    $('more-cost').textContent = `Then it is worth ${worth(game, game.step + 1)} points`;
+  }
+  $('give-up').textContent = next ? 'Give up, show the answer' : 'Nobody got it, show the answer';
+  $('give-up').classList.toggle('button-gold', !next);
+  $('give-up').classList.toggle('button-quiet', Boolean(next));
 
   paintTeams();
   if (isPlaying) {
@@ -424,6 +484,17 @@ function paintGame() {
     fitText($('answer').querySelector('h2'), 6.6, 11.6);
   }
 }
+
+const placeInGame = () =>
+  `Round ${currentRound(game) + 1} of ${roundCount(game)}, song ${(currentIndex(game) % ROUND_SONGS) + 1} of ${ROUND_SONGS}`;
+
+/** A new tag plays its entrance, so the room sees the level change. */
+function paintLevel(level) {
+  if ($('level').dataset.level === level) return;
+  $('level').replaceWith(el('span', { id: 'level', className: 'level', data: { level } }, LEVEL_STAKES[level]));
+}
+
+const isRoundOver = () => game.results.length % ROUND_SONGS === 0;
 
 let teamCards = [];
 
@@ -461,6 +532,7 @@ function buildTeams() {
 
 function paintTeams() {
   const totals = scores(game);
+  $('teams').style.setProperty('--digits', String(Math.max(...totals)).length);
   const result = game.phase === 'revealed' ? game.results.at(-1) : null;
   teamCards.forEach((card, team) => {
     const total = String(totals[team]);
@@ -494,7 +566,12 @@ function fitText(node, largest, tallest) {
 function buildAnswer() {
   const song = currentSong();
   const { team, points } = game.results.at(-1);
-  const isLast = game.results.length === game.slots.length;
+  const nextLabel =
+    game.results.length === game.slots.length
+      ? 'See the final scores'
+      : isRoundOver()
+        ? `Start round ${currentRound(game) + 2}`
+        : 'Next song';
   const cover = fetchCover(song);
   cover.alt = `Cover of ${song.film}`;
   return [
@@ -511,7 +588,7 @@ function buildAnswer() {
       el(
         'div',
         { className: 'answer-buttons' },
-        el('button', { type: 'button', className: 'button button-gold', onclick: () => dispatch({ type: 'next' }) }, isLast ? 'See the final scores' : 'Next song'),
+        el('button', { type: 'button', className: 'button button-gold', onclick: () => dispatch({ type: 'next' }) }, nextLabel),
         el('button', { type: 'button', className: 'button button-quiet', id: 'sing-along', onclick: toggleWholeClip }),
       ),
     ),
@@ -535,7 +612,7 @@ function paintFinish() {
     ...standings.map(({ team, total, place }) =>
       el(
         'li',
-        { data: { team, place } },
+        { data: { team, place }, style: `--digits: ${String(total).length}` },
         el('div', { className: 'thread' }),
         el('div', { className: 'ornament' }, el('strong', {}, String(total))),
         el('p', {}, icon(TEAMS[team].motif), game.teams[team]),
@@ -546,11 +623,16 @@ function paintFinish() {
 }
 
 const LIGHTS_HEIGHT = 116;
-const SWAGS = 5;
+const BULBS_PER_SWAG = 3;
+const PARTY_BULBS = 15;
+
+const isInRound = () => game && game.phase !== 'finished';
 
 function bulbStates() {
-  if (!game) return Array.from({ length: setup.length }, () => ({ state: 'warm' }));
-  return game.slots.map((_, i) => {
+  if (!isInRound()) return Array.from({ length: PARTY_BULBS }, () => ({ state: 'warm' }));
+  const roundStart = currentRound(game) * ROUND_SONGS;
+  return Array.from({ length: ROUND_SONGS }, (_, bulb) => {
+    const i = roundStart + bulb;
     const result = game.results[i];
     if (result) return result.team === null ? { state: 'missed' } : { state: 'won', team: result.team };
     return { state: i === currentIndex(game) ? 'current' : 'unlit' };
@@ -569,12 +651,13 @@ function paintLights() {
   if (key === paintedLights) return;
   paintedLights = key;
 
-  const swag = span / SWAGS;
+  const swags = bulbs.length / BULBS_PER_SWAG;
+  const swag = span / swags;
   const wireY = (x) => {
     const t = (x % swag) / swag;
     return 10 + 104 * t * (1 - t);
   };
-  const wire = Array.from({ length: SWAGS }, (_, i) => `Q${(i + 0.5) * swag} 62 ${(i + 1) * swag} 10`);
+  const wire = Array.from({ length: swags }, (_, i) => `Q${(i + 0.5) * swag} 62 ${(i + 1) * swag} 10`);
   const drawBulb = ({ state, team }, i) => {
     const x = ((i + 0.5) * span) / bulbs.length;
     const motif = state === 'won' ? `<use href="#i-${TEAMS[team].motif}" x="-10" y="19" width="20" height="20"/>` : '';
@@ -585,7 +668,7 @@ function paintLights() {
       <path class="bulb-glass" d="M-8 10H8C20 18 21 38 0 60-21 38-20 18-8 10z"/>${motif}${dash}</g>`;
   };
   svg.setAttribute('viewBox', `0 0 ${span} ${LIGHTS_HEIGHT}`);
-  svg.setAttribute('aria-label', game ? `Song ${currentIndex(game) + 1} of ${bulbs.length}` : 'Fairy lights');
+  svg.setAttribute('aria-label', isInRound() ? placeInGame() : 'Fairy lights');
   svg.innerHTML = `<path class="wire" d="M0 10 ${wire.join(' ')}"/>${bulbs.map(drawBulb).join('')}`;
 }
 
@@ -639,17 +722,23 @@ function closeList() {
 }
 
 function buildEra(era) {
-  const songs = SONGS.filter((song) => song.era === era);
+  const groups = LEVELS.map(({ id: level }) => ({
+    level,
+    songs: SONGS.filter((song) => song.era === era && song.level === level),
+  }));
   const tally = el('span', { className: 'era-tally' });
   const paintTally = () => {
-    tally.textContent = `${songs.filter((song) => !vetoed.has(song.id)).length} of ${songs.length} in the game`;
+    const counts = groups.map(
+      ({ level, songs }) => `${songs.filter((song) => !vetoed.has(song.id)).length} ${level}`,
+    );
+    tally.textContent = `${listNames(counts)} in the game`;
   };
   paintTally();
   return el(
     'section',
     { className: 'era' },
     el('h3', {}, ERA_NAMES[era], tally),
-    el('ul', {}, ...songs.map((song) => buildRow(song, paintTally))),
+    el('ul', {}, ...groups.flatMap(({ songs }) => songs.map((song) => buildRow(song, paintTally)))),
   );
 }
 
@@ -670,12 +759,12 @@ function buildRow(song, onVeto) {
     if (sound?.key === key) return stop();
     if (!(await play(key, decodeClip(song), from, seconds))) setCheck(song, { ok: false, note: "Didn't load" });
   };
-  const playFirst = () => listen(`first-${song.id}`, startOf(song), 1);
+  const playFirst = () => listen(`first-${song.id}`, startOf(song), OPENING_SECONDS);
   const nudge = (by) => {
     const to = Math.max(0, Math.min(LATEST_START, startOf(song) + by));
     if (to === song.start) delete nudges[song.id];
     else nudges[song.id] = to;
-    store.write('nudges', nudges);
+    store.write('starts', nudges);
     paint();
     stop();
     playFirst();
@@ -704,10 +793,11 @@ function buildRow(song, onVeto) {
           onVeto();
         },
       }),
+      el('span', { className: 'song-level', data: { level: song.level } }, LEVEL_NAMES[song.level]),
       el('span', { className: 'song-words' }, el('strong', {}, song.title), el('span', {}, `${song.film}, ${song.year}. ${song.singers}`)),
     ),
     mark,
-    soundButton('first', 'First second', playFirst),
+    soundButton('first', `First ${OPENING_SECONDS} seconds`, playFirst),
     soundButton('all', 'Play all', () => listen(`all-${song.id}`, 0, Infinity)),
     el(
       'span',
@@ -726,10 +816,11 @@ function setCheck(song, check) {
   rows.get(song.id)?.();
 }
 
+/** Keeps no clip it loads, as the whole list is too much to hold in memory. */
 async function inspect(song) {
   let buffer;
   try {
-    buffer = await decodeClip(song);
+    buffer = await decode(await (clipData.get(song.id) ?? requestClip(song)));
   } catch {
     return { ok: false, note: "Didn't load" };
   }
@@ -790,7 +881,7 @@ function buildSetup() {
       el('span', {}, String(value)),
     );
   $('team-count').append(...[2, 3, 4].map((n) => choice('teamCount', n)));
-  $('song-count').append(...LENGTHS.map((n) => choice('length', n)));
+  $('round-count').append(...ROUND_CHOICES.map((n) => choice('rounds', n)));
   $('team-names').append(
     ...TEAMS.map(({ name, motif }, team) =>
       el(
@@ -873,7 +964,7 @@ function drawMandala() {
 }
 
 function onKey(event) {
-  if (!game || game.phase === 'finished' || $('quit').open) return;
+  if (!game || game.phase === 'finished' || $('quit').open || $('answers').open) return;
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target.closest('input, textarea, select')) return;
 
@@ -899,7 +990,7 @@ addEventListener('resize', paintLights);
 // A headline fitted before its font arrived has to be fitted again.
 document.fonts.addEventListener('loadingdone', render);
 
-$('start').onclick = () => startGame(setup.names.slice(0, setup.teamCount), setup.length);
+$('start').onclick = () => startGame(setup.names.slice(0, setup.teamCount), setup.rounds);
 $('open-list').onclick = openList;
 $('close-list').onclick = closeList;
 $('check-all').onclick = checkAllClips;
@@ -913,14 +1004,23 @@ $('retry').onclick = () => {
 };
 $('undo').onclick = () => dispatch({ type: 'undo' });
 $('finish-undo').onclick = () => dispatch({ type: 'undo' });
-$('again').onclick = () => startGame(game.teams, game.slots.length);
+$('again').onclick = () => startGame(game.teams, roundCount(game));
 $('change-teams').onclick = leaveGame;
+$('open-answers').onclick = () => openAnswers('asked');
+$('answers').addEventListener('close', () => {
+  if ($('answers').returnValue === 'skip') rememberAnswers(false);
+});
 $('end-game').onclick = () => {
+  const hasScores = game.results.length > 0;
+  $('quit-note').textContent = hasScores
+    ? 'The scores so far will be the final scores.'
+    : 'No song has been answered yet.';
+  $('quit-end').textContent = hasScores ? 'See the final scores' : 'Back to setup';
   $('quit').returnValue = '';
   $('quit').showModal();
 };
 $('quit').addEventListener('close', () => {
-  if ($('quit').returnValue === 'end') leaveGame();
+  if ($('quit').returnValue === 'end' && !dispatch({ type: 'finish' })) leaveGame();
 });
 
 buildSetup();

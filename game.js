@@ -1,24 +1,30 @@
 export const ERAS = ['gold', 'retro', 'modern'];
-export const LENGTHS = [10, 15, 21];
+export const LEVELS = [
+  { id: 'easy', times: 1 },
+  { id: 'medium', times: 2 },
+  { id: 'hard', times: 3 },
+];
+export const ROUND_SONGS = LEVELS.length * ERAS.length;
+export const ROUND_CHOICES = [1, 2, 4, 6, 8];
 export const STEPS = [
-  { seconds: 1, points: 10 },
-  { seconds: 2, points: 8 },
-  { seconds: 4, points: 6 },
-  { seconds: 8, points: 4 },
-  { seconds: 15, points: 3 },
-  { seconds: 30, points: 2 },
+  { seconds: 0.5, points: 10 },
+  { seconds: 1, points: 8 },
+  { seconds: 3, points: 6 },
+  { seconds: 6, points: 4 },
+  { seconds: 12, points: 2 },
 ];
 const WRONG_GUESS_COST = 2;
 const LEAST_POINTS = 1;
 
 /**
- * @typedef {{ era: string, id: number }} Slot
+ * @typedef {{ era: string, level: string }} Pair
+ * @typedef {{ era: string, level: string, id: number }} Slot
  * @typedef {{ team: number | null, points: number }} Result
  * @typedef {object} Game
  * @property {'playing' | 'revealed' | 'finished'} phase
  * @property {string[]} teams
  * @property {Slot[]} slots one per song in the game, in playing order
- * @property {Record<string, number[]>} bench unused song ids per era, best swap first
+ * @property {Slot[]} bench unused songs, best swap first
  * @property {Result[]} results one per answered song, so the current song follows from its length
  * @property {number} step index into STEPS
  * @property {number[]} wrongs wrong guesses on this song, per team
@@ -34,56 +40,52 @@ function shuffle(items, random) {
   return shuffled;
 }
 
-const available = (songs, vetoed, era) =>
-  songs.filter((song) => song.era === era && !vetoed.has(song.id));
+/** Finds songs and slots of one era and level. */
+const isIn = (pair) => (item) => item.era === pair.era && item.level === pair.level;
 
-/** Why a game of this length cannot be drawn. Empty when it can. */
-export function poolProblems({ songs, length, vetoed }) {
-  const need = Math.floor(length / ERAS.length);
-  const counts = ERAS.map((era) => ({ era, have: available(songs, vetoed, era).length }));
-  const short = counts.filter(({ have }) => have < need);
-  if (short.length) return short.map(({ era, have }) => ({ kind: 'era', era, have, need }));
+const available = (songs, vetoed, pair) =>
+  songs.filter(isIn(pair)).filter((song) => !vetoed.has(song.id));
 
-  const roomForExtra = counts.filter(({ have }) => have > need).length;
-  if (roomForExtra >= length % ERAS.length) return [];
-  return [{ kind: 'total', have: counts.reduce((sum, { have }) => sum + have, 0), need: length }];
+/** The era and level pairs with too few songs for this many rounds. */
+export function poolProblems({ songs, rounds, vetoed }) {
+  return LEVELS.flatMap(({ id: level }) =>
+    ERAS.map((era) => ({
+      era,
+      level,
+      have: available(songs, vetoed, { era, level }).length,
+      need: rounds,
+    })),
+  ).filter(({ have, need }) => have < need);
 }
 
 /**
- * Returns the new game and the played list to keep. An era that had too few unplayed songs
- * starts over in that list.
+ * Returns the new game and the played list to keep. An era and level pair that had too few
+ * unplayed songs starts over in that list.
  */
-export function createGame({ songs, teams, length, vetoed, played, random }) {
-  if (poolProblems({ songs, length, vetoed }).length) {
-    throw new RangeError('Too few songs for this game length');
+export function createGame({ songs, teams, rounds, vetoed, played, random }) {
+  if (poolProblems({ songs, rounds, vetoed }).length) {
+    throw new RangeError('Too few songs for this many rounds');
   }
 
-  const base = Math.floor(length / ERAS.length);
-  const withRoom = ERAS.filter((era) => available(songs, vetoed, era).length > base);
-  const extra = new Set(shuffle(withRoom, random).slice(0, length % ERAS.length));
-
-  const slots = [];
-  const bench = {};
-  const startedOver = new Set();
-  for (const era of ERAS) {
-    const count = base + (extra.has(era) ? 1 : 0);
-    const pool = available(songs, vetoed, era);
+  const forget = new Set();
+  const drawQueue = (pair) => {
+    const pool = available(songs, vetoed, pair);
     const fresh = pool.filter((song) => !played.has(song.id));
     const heard = pool.filter((song) => played.has(song.id));
-    const ids = [...shuffle(fresh, random), ...shuffle(heard, random)].map((song) => song.id);
-    if (fresh.length < count) startedOver.add(era);
-    slots.push(...ids.slice(0, count).map((id) => ({ era, id })));
-    bench[era] = ids.slice(count);
-  }
+    if (fresh.length < rounds) songs.filter(isIn(pair)).forEach((song) => forget.add(song.id));
+    return [...shuffle(fresh, random), ...shuffle(heard, random)].map(({ id }) => ({ ...pair, id }));
+  };
+  const queues = LEVELS.map(({ id: level }) => ERAS.map((era) => drawQueue({ era, level })));
+  const drawRound = (round) =>
+    queues.flatMap((eras) => shuffle(eras.map((queue) => queue[round]), random));
 
-  const forget = new Set(songs.filter((song) => startedOver.has(song.era)).map((song) => song.id));
   return {
     played: [...played].filter((id) => !forget.has(id)),
     game: {
       phase: 'playing',
       teams: [...teams],
-      slots: shuffle(slots, random),
-      bench,
+      slots: Array.from({ length: rounds }, (_, round) => drawRound(round)).flat(),
+      bench: queues.flat().flatMap((queue) => queue.slice(rounds)),
       results: [],
       step: 0,
       wrongs: teams.map(() => 0),
@@ -97,20 +99,33 @@ export const currentIndex = (game) =>
 
 export const currentSlot = (game) => game.slots[currentIndex(game)];
 
+/** Counts from 0. */
+export const currentRound = (game) => Math.floor(currentIndex(game) / ROUND_SONGS);
+
+export const roundCount = (game) => game.slots.length / ROUND_SONGS;
+
 export const scores = (game) =>
   game.teams.map((_, team) =>
     game.results.reduce((sum, result) => sum + (result.team === team ? result.points : 0), 0),
   );
 
-/** Points this team would win by naming the song now. */
-export const offer = (game, team) =>
-  Math.max(LEAST_POINTS, STEPS[game.step].points - WRONG_GUESS_COST * game.wrongs[team]);
+/** Points for naming the current song at this step. */
+export function worth(game, step, wrongs = 0) {
+  const { times } = LEVELS.find(({ id }) => id === currentSlot(game).level);
+  return times * Math.max(LEAST_POINTS, STEPS[step].points - WRONG_GUESS_COST * wrongs);
+}
 
-export const canSwap = (game) => game.bench[currentSlot(game).era].length > 0;
+/** Points this team would win by naming the song now. */
+export const offer = (game, team) => worth(game, game.step, game.wrongs[team]);
+
+/** The song a swap would bring in for this slot, if there is one. */
+export const spareFor = (game, slot) => game.bench.find(isIn(slot));
 
 const freshSong = (game) => ({ step: 0, wrongs: game.teams.map(() => 0) });
 
 const reveal = (game, result) => ({ phase: 'revealed', results: [...game.results, result] });
+
+const finish = (game) => game.results.length > 0 && { phase: 'finished' };
 
 const MOVES = {
   playing: {
@@ -121,22 +136,22 @@ const MOVES = {
     correct: (game, { team }) => reveal(game, { team, points: offer(game, team) }),
     giveUp: (game) => reveal(game, { team: null, points: 0 }),
     swap: (game) => {
-      if (!canSwap(game)) return null;
-      const index = currentIndex(game);
-      const { era } = game.slots[index];
-      const [id, ...rest] = game.bench[era];
+      const spare = spareFor(game, currentSlot(game));
+      if (!spare) return null;
       return {
         ...freshSong(game),
-        slots: game.slots.map((slot, i) => (i === index ? { era, id } : slot)),
-        bench: { ...game.bench, [era]: rest },
+        slots: game.slots.with(currentIndex(game), spare),
+        bench: game.bench.filter((slot) => slot !== spare),
       };
     },
+    finish,
   },
   revealed: {
     next: (game) =>
       game.results.length === game.slots.length
         ? { phase: 'finished' }
         : { phase: 'playing', ...freshSong(game) },
+    finish,
   },
   finished: {},
 };
@@ -149,21 +164,38 @@ export function reduce(game, action) {
   return { ...game, ...change, previous: { ...game, previous: null } };
 }
 
+const isCount = (value) => Number.isInteger(value) && value >= 0;
+
+const isSlot = (slot) =>
+  ERAS.includes(slot?.era) && LEVELS.some(({ id }) => id === slot.level) && isCount(slot.id);
+
+function isGame(saved) {
+  if (!Object.keys(MOVES).includes(saved?.phase)) return false;
+  const { phase, teams, slots, bench, results, step, wrongs } = saved;
+  if (![teams, slots, bench, results, wrongs].every(Array.isArray)) return false;
+  const isTeam = (team) => isCount(team) && team < teams.length;
+  const [fewest, most] = phase === 'playing' ? [0, slots.length - 1] : [1, slots.length];
+  return (
+    teams.every((name) => typeof name === 'string') &&
+    slots.length % ROUND_SONGS === 0 &&
+    [...slots, ...bench].every(isSlot) &&
+    results.length >= fewest &&
+    results.length <= most &&
+    results.every((result) => isCount(result?.points) && (result.team === null || isTeam(result.team))) &&
+    isCount(step) &&
+    step < STEPS.length &&
+    wrongs.length === teams.length &&
+    wrongs.every(isCount)
+  );
+}
+
 /** Parses a saved game. Returns null when it is not one, or when the song list has since lost a song in it. */
 export function restoreGame(saved, songs) {
-  if (!MOVES[saved?.phase] || !Array.isArray(saved.slots)) return null;
   const known = new Set(songs.map((song) => song.id));
-  const isIntact = (game) => game.slots.every((slot) => known.has(slot.id));
-  if (!isIntact(saved) || (saved.previous && !isIntact(saved.previous))) return null;
+  if (!isGame(saved) || !saved.slots.every((slot) => known.has(slot.id))) return null;
 
-  const dropLostSongs = (game) => ({
-    ...game,
-    bench: Object.fromEntries(
-      ERAS.map((era) => [era, game.bench[era].filter((id) => known.has(id))]),
-    ),
-  });
-  return {
-    ...dropLostSongs(saved),
-    previous: saved.previous && dropLostSongs(saved.previous),
-  };
+  const hasPrevious = saved.previous != null;
+  const previous = hasPrevious ? restoreGame(saved.previous, songs) : null;
+  if (hasPrevious && !previous) return null;
+  return { ...saved, bench: saved.bench.filter((slot) => known.has(slot.id)), previous };
 }

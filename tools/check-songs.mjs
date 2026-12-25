@@ -1,26 +1,37 @@
 // Checks songs.js against Apple's live catalogue. Run: node tools/check-songs.mjs
 import { SONGS } from '../songs.js';
+import { ERAS, LEVELS } from '../game.js';
 
 const NOT_ORIGINAL = /remix|lo-?fi|slowed|reverb|jhankar|cover|unplugged|reprise|karaoke|mashup|recreat|trap|with dialogues/i;
-const ERAS = { gold: [1950, 1979], retro: [1980, 1999], modern: [2000, 2099] };
+const ERA_YEARS = { gold: [1950, 1979], retro: [1980, 1999], modern: [2000, 2099] };
 const CLIP_SECONDS = 30;
-const LONGEST_OFFSET_STEP = 15;
+// The 12 second step may back up from a late start, but the shorter ones must fit after it.
+const LONGEST_STEP_FROM_START = 6;
+const IDS_PER_LOOKUP = 100;
 
 const problems = [];
 const ids = SONGS.map((s) => s.id);
 if (new Set(ids).size !== ids.length) problems.push('duplicate track ids');
-const counts = Object.fromEntries(Object.keys(ERAS).map((era) => [era, SONGS.filter((s) => s.era === era).length]));
-if (new Set(Object.values(counts)).size !== 1) problems.push(`eras are unequal: ${JSON.stringify(counts)}`);
+const titles = SONGS.map((s) => s.title);
+if (new Set(titles).size !== titles.length) problems.push('duplicate titles');
+const counts = Object.fromEntries(
+  ERAS.flatMap((era) => LEVELS.map(({ id }) => [`${era} ${id}`, SONGS.filter((s) => s.era === era && s.level === id).length])),
+);
+const perPair = SONGS.length / Object.keys(counts).length;
+if (Object.values(counts).some((n) => n !== perPair)) problems.push(`eras and levels are unequal: ${JSON.stringify(counts)}`);
 
-const lookup = await fetch(`https://itunes.apple.com/lookup?id=${ids.join(',')}&country=IN`);
-if (!lookup.ok) throw new Error(`Apple lookup failed: HTTP ${lookup.status}`);
-const tracks = new Map((await lookup.json()).results.map((t) => [t.trackId, t]));
+const tracks = new Map();
+for (let i = 0; i < ids.length; i += IDS_PER_LOOKUP) {
+  const lookup = await fetch(`https://itunes.apple.com/lookup?id=${ids.slice(i, i + IDS_PER_LOOKUP).join(',')}&country=IN`);
+  if (!lookup.ok) throw new Error(`Apple lookup failed: HTTP ${lookup.status}`);
+  for (const track of (await lookup.json()).results) tracks.set(track.trackId, track);
+}
 
 async function check(song) {
   const issues = [];
-  const [from, to] = ERAS[song.era];
+  const [from, to] = ERA_YEARS[song.era];
   if (song.year < from || song.year > to) issues.push(`${song.year} is outside ${song.era}`);
-  if (song.start < 0 || song.start + LONGEST_OFFSET_STEP > CLIP_SECONDS) issues.push(`start ${song.start}s runs past the clip`);
+  if (song.start < 0 || song.start + LONGEST_STEP_FROM_START > CLIP_SECONDS) issues.push(`start ${song.start}s runs past the clip`);
   const track = tracks.get(song.id);
   if (!track) issues.push('track not in the Apple catalogue');
   else if (NOT_ORIGINAL.test(`${track.trackName} ${track.collectionName.replace(/\[.*\]/, '')}`)) issues.push(`not the original: ${track.trackName}`);
@@ -42,5 +53,5 @@ for (const { song, track, issues } of results) {
 }
 const failed = results.filter((r) => r.issues.length).length;
 problems.forEach((p) => console.log(`FAIL ${p}`));
-console.log(`\n${SONGS.length - failed} of ${SONGS.length} songs ok. Per era: ${JSON.stringify(counts)}`);
+console.log(`\n${SONGS.length - failed} of ${SONGS.length} songs ok. Per era and level: ${JSON.stringify(counts)}`);
 process.exitCode = failed || problems.length ? 1 : 0;

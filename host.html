@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" class="sheet">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Answers for the host: Name that tune</title>
+  <meta name="theme-color" content="#06201a">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@500;600;700&family=Rozha+One&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="host.js"></script>
+</head>
+<body>
+
+<header class="sheet-head" id="rounds" hidden>
+  <button class="button button-quiet" id="previous" type="button">Previous</button>
+  <h1 id="round" aria-live="polite"></h1>
+  <button class="button button-gold" id="next" type="button">Next</button>
+</header>
+<ol class="sheet-songs" id="songs"></ol>
+<p class="sheet-problem" id="problem" role="alert" hidden></p>
+
+<noscript>The answers need JavaScript switched on.</noscript>
+</body>
+</html>

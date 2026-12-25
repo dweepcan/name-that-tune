@@ -59,28 +59,33 @@
         <div class="names" id="team-names"></div>
       </fieldset>
       <fieldset>
-        <legend>How many songs?</legend>
-        <div class="choices" id="song-count"></div>
+        <legend>How many rounds?</legend>
+        <div class="choices" id="round-count"></div>
+        <p class="game-size" id="game-size" aria-live="polite"></p>
       </fieldset>
       <p class="problem" id="pool-problem" role="alert" hidden></p>
       <button class="button button-gold button-start" id="start" type="button">Start the game</button>
-      <p class="rules">Shout the song as soon as you know it. The less you hear, the more points you win.</p>
+      <p class="rules" id="rules">Shout as soon as you know the song. The less you hear, the more you win. Medium songs are worth double and hard songs triple.</p>
     </div>
     <button class="link setup-list" id="open-list" type="button">Song list (host only, spoilers)</button>
   </section>
 
   <section id="game" class="screen game" hidden aria-label="Game">
     <div class="utilities">
+      <button class="link" id="open-answers" type="button">Answers</button>
       <button class="link" id="undo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>Undo</button>
       <button class="link" id="end-game" type="button">End game</button>
     </div>
 
     <div class="round">
-      <p class="offer">
-        <span class="offer-lead">Name this song for</span>
-        <span class="offer-points" id="offer-points"></span>
-        <span class="offer-unit">points</span>
-      </p>
+      <div class="offer">
+        <p class="stage"><span id="round-label"></span> <span id="level"></span></p>
+        <p class="offer-worth">
+          <span class="offer-lead">Name this song for</span>
+          <span class="offer-points" id="offer-points"></span>
+          <span class="offer-unit">points</span>
+        </p>
+      </div>
 
       <div class="hanger">
         <div class="thread"></div>
@@ -163,13 +168,26 @@
   </section>
 </main>
 
+<dialog id="answers" class="answers">
+  <form method="dialog">
+    <div class="qr" id="qr" role="img" aria-label="Code that opens the answers"></div>
+    <div class="answers-words">
+      <h2 id="answers-title"></h2>
+      <p id="answers-note"></p>
+      <button class="button button-gold" id="answers-go" value="go" autofocus></button>
+      <button class="button button-quiet" id="answers-skip" value="skip">Play without the answers</button>
+      <a class="link" id="answers-link" target="name-that-tune-answers">Open in a new window, for a second screen</a>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="quit">
   <form method="dialog">
     <h2>End this game?</h2>
-    <p>The scores so far will be lost.</p>
+    <p id="quit-note"></p>
     <div class="dialog-buttons">
       <button class="button button-gold" value="stay" autofocus>Keep playing</button>
-      <button class="button button-quiet" value="end">End game</button>
+      <button class="button button-quiet" value="end" id="quit-end"></button>
     </div>
   </form>
 </dialog>
