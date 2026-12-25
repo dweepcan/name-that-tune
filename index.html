@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Name that tune: Bollywood Christmas edition</title>
+  <meta name="description" content="A Bollywood name that tune game for a room full of family.">
+  <meta name="theme-color" content="#06201a">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@500;600;700&family=Rozha+One&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+
+<svg class="symbols" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 3.6v16.8a1 1 0 0 0 1.5.86l14-8.4a1 1 0 0 0 0-1.72l-14-8.4A1 1 0 0 0 7 3.6z" transform="translate(-2)"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.8 9.4 18 20 6.6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="m5.5 5.5 13 13m0-13-13 13" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 4 4 8.5 8.5 13M4.6 8.5H14a5.5 5.5 0 0 1 0 11H8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 1.8 3.1 6.6 7.2 1-5.3 5 1.3 7.2L12 18.1l-6.3 3.5L7 14.4l-5.3-5 7.2-1z"/></symbol>
+  <symbol id="i-flower" viewBox="0 0 24 24"><g><ellipse cx="12" cy="6" rx="3.5" ry="5"/><ellipse cx="12" cy="18" rx="3.5" ry="5"/><ellipse cx="6" cy="12" rx="5" ry="3.5"/><ellipse cx="18" cy="12" rx="5" ry="3.5"/></g><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 1.6a2 2 0 0 0-2 2v.5C6.900 5 5 7.700 5 11v4.500L3 18.600h18L19 15.500V11c0-3.300-1.900-6-5-6.900v-.5a2 2 0 0 0-2-2zM9.200 20a2.900 2.900 0 0 0 5.600 0z"/></symbol>
+  <symbol id="i-diya" viewBox="0 0 24 24"><path d="M12 1c2.700 3.300 3.900 5.300 3.900 7.300a3.900 3.900 0 0 1-7.800 0C8.100 6.300 9.300 4.300 12 1zM1.500 13.500h21c-.6 5.200-4.600 9-10.500 9s-9.900-3.800-10.500-9z"/></symbol>
+  <symbol id="tree" viewBox="0 0 100 200" overflow="visible"><path d="M50 0 66 40l-7-2 17 38-10-3 20 44-13-4 27 56H56v31H44v-31H0l27-56-13 4 20-44-10 3 17-38-7 2z"/></symbol>
+</svg>
+
+<div class="sky" aria-hidden="true">
+  <svg class="trees" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice" focusable="false">
+    <g class="trees-far">
+      <use href="#tree" x="-30" y="90" width="110" height="220"/><use href="#tree" x="70" y="130" width="90" height="180"/><use href="#tree" x="190" y="70" width="120" height="240"/><use href="#tree" x="330" y="120" width="95" height="190"/><use href="#tree" x="450" y="140" width="85" height="170"/><use href="#tree" x="590" y="110" width="100" height="200"/><use href="#tree" x="730" y="150" width="80" height="160"/><use href="#tree" x="850" y="120" width="95" height="190"/><use href="#tree" x="980" y="140" width="85" height="170"/><use href="#tree" x="1090" y="90" width="110" height="220"/><use href="#tree" x="1220" y="130" width="90" height="180"/><use href="#tree" x="1330" y="60" width="125" height="250"/><use href="#tree" x="1470" y="110" width="100" height="200"/><use href="#tree" x="1550" y="80" width="115" height="230"/>
+    </g>
+    <g class="trees-near">
+      <use href="#tree" x="-60" y="120" width="130" height="260"/><use href="#tree" x="120" y="190" width="95" height="190"/><use href="#tree" x="260" y="160" width="110" height="220"/><use href="#tree" x="400" y="210" width="85" height="170"/><use href="#tree" x="520" y="200" width="90" height="180"/><use href="#tree" x="660" y="220" width="80" height="160"/><use href="#tree" x="800" y="210" width="85" height="170"/><use href="#tree" x="920" y="205" width="90" height="180"/><use href="#tree" x="1040" y="180" width="100" height="200"/><use href="#tree" x="1180" y="205" width="90" height="180"/><use href="#tree" x="1290" y="150" width="115" height="230"/><use href="#tree" x="1430" y="185" width="100" height="200"/><use href="#tree" x="1530" y="110" width="135" height="270"/>
+    </g>
+  </svg>
+  <canvas id="snow"></canvas>
+</div>
+
+<svg id="lights" class="lights" viewBox="0 0 1600 116" role="img" focusable="false"></svg>
+
+<main>
+  <section id="setup" class="screen setup" hidden>
+    <header class="poster">
+      <h1 class="poster-title"><span>Name</span> <span>that</span> <span>tune</span></h1>
+      <p class="poster-hindi" lang="hi">गाना पहचानो</p>
+      <p class="poster-billing" id="billing"></p>
+    </header>
+
+    <div class="panel">
+      <fieldset>
+        <legend>How many teams?</legend>
+        <div class="choices" id="team-count"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Team names</legend>
+        <div class="names" id="team-names"></div>
+      </fieldset>
+      <fieldset>
+        <legend>How many songs?</legend>
+        <div class="choices" id="song-count"></div>
+      </fieldset>
+      <p class="problem" id="pool-problem" role="alert" hidden></p>
+      <button class="button button-gold button-start" id="start" type="button">Start the game</button>
+      <p class="rules">Shout the song as soon as you know it. The less you hear, the more points you win.</p>
+    </div>
+    <button class="link setup-list" id="open-list" type="button">Song list (host only, spoilers)</button>
+  </section>
+
+  <section id="game" class="screen game" hidden aria-label="Game">
+    <div class="utilities">
+      <button class="link" id="undo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>Undo</button>
+      <button class="link" id="end-game" type="button">End game</button>
+    </div>
+
+    <div class="round">
+      <p class="offer">
+        <span class="offer-lead">Name this song for</span>
+        <span class="offer-points" id="offer-points"></span>
+        <span class="offer-unit">points</span>
+      </p>
+
+      <div class="hanger">
+        <div class="thread"></div>
+        <div class="bauble" id="bauble">
+          <svg class="bauble-art" viewBox="0 0 400 440" aria-hidden="true" focusable="false">
+            <defs>
+              <radialGradient id="glass" cx=".36" cy=".28" r=".82">
+                <stop offset="0" stop-color="#f04a62"/><stop offset=".28" stop-color="#c81f3c"/><stop offset=".62" stop-color="#8d1026"/><stop offset="1" stop-color="#3f0410"/>
+              </radialGradient>
+              <radialGradient id="rim" cx=".5" cy=".5" r=".5">
+                <stop offset=".84" stop-color="#ffd27a" stop-opacity="0"/><stop offset=".97" stop-color="#ffb45a" stop-opacity=".34"/><stop offset="1" stop-color="#ffd27a" stop-opacity=".12"/>
+              </radialGradient>
+              <linearGradient id="cap" x1="0" x2="1">
+                <stop offset="0" stop-color="#8a5a12"/><stop offset=".3" stop-color="#ffe6a8"/><stop offset=".55" stop-color="#d79a2e"/><stop offset="1" stop-color="#7a4d0c"/>
+              </linearGradient>
+              <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+              <path id="petal" d="M200 75c14 11 15 25 0 38-15-13-14-27 0-38z"/>
+            </defs>
+            <path d="M200 6a15 15 0 1 1-.1 0z" fill="none" stroke="url(#cap)" stroke-width="6"/>
+            <path d="M168 34h64l6 26c-24-6-52-6-76 0z" fill="url(#cap)"/>
+            <circle cx="200" cy="240" r="172" fill="url(#glass)"/>
+            <g id="mandala" class="mandala"></g>
+            <circle cx="200" cy="240" r="172" fill="url(#rim)"/>
+            <ellipse cx="136" cy="142" rx="52" ry="26" transform="rotate(-40 136 142)" fill="#fff" opacity=".5" filter="url(#soft)"/>
+            <circle class="ring-track" cx="200" cy="240" r="186"/>
+            <circle class="ring-fill" id="ring" cx="200" cy="240" r="186" pathLength="1" transform="rotate(-90 200 240)"/>
+          </svg>
+
+          <button class="play" id="play" type="button">
+            <span class="play-disc">
+              <svg class="icon icon-play" aria-hidden="true"><use href="#i-play"/></svg>
+              <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            </span>
+            <span class="play-step" id="play-step"></span>
+          </button>
+
+          <div class="failed" id="failed" role="alert" hidden>
+            <p>This clip didn't load</p>
+            <button class="button button-gold" id="swap" type="button">Swap song</button>
+            <button class="link" id="retry" type="button">Try again</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="button button-gold" id="more" type="button">
+          <span id="more-label"></span>
+          <small id="more-cost"></small>
+        </button>
+        <button class="button button-quiet" id="give-up" type="button">Give up, show the answer</button>
+      </div>
+    </div>
+
+    <div class="answer" id="answer" aria-live="polite"></div>
+
+    <ul class="teams" id="teams"></ul>
+  </section>
+
+  <section id="finish" class="screen finish" hidden>
+    <div class="finish-words">
+      <h2 class="finish-title" id="finish-title"></h2>
+      <p class="finish-line" id="finish-line"></p>
+      <div class="finish-buttons">
+        <button class="button button-gold" id="again" type="button">Play again, same teams</button>
+        <button class="button button-quiet" id="change-teams" type="button">Change teams</button>
+        <button class="link" id="finish-undo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>Undo</button>
+      </div>
+    </div>
+    <ol class="podium" id="podium"></ol>
+  </section>
+
+  <section id="list" class="screen list" hidden>
+    <header class="list-head">
+      <button class="link" id="close-list" type="button">Back to setup</button>
+      <h2>Song list</h2>
+      <p id="check-summary" role="status"></p>
+      <button class="button button-gold" id="check-all" type="button">Check all clips</button>
+    </header>
+    <div id="list-body"></div>
+  </section>
+</main>
+
+<dialog id="quit">
+  <form method="dialog">
+    <h2>End this game?</h2>
+    <p>The scores so far will be lost.</p>
+    <div class="dialog-buttons">
+      <button class="button button-gold" value="stay" autofocus>Keep playing</button>
+      <button class="button button-quiet" value="end">End game</button>
+    </div>
+  </form>
+</dialog>
+
+<noscript>This game needs JavaScript switched on.</noscript>
+</body>
+</html>
