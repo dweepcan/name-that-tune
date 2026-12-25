@@ -8,6 +8,7 @@ const CLIP_SECONDS = 30;
 // The 12 and 24 second steps may back up from a late start, but the shorter ones must fit after it.
 const LONGEST_STEP_FROM_START = 6;
 const IDS_PER_LOOKUP = 100;
+const LEAST_PER_PAIR = 24;
 
 const problems = [];
 const ids = SONGS.map((s) => s.id);
@@ -17,8 +18,7 @@ if (new Set(titles).size !== titles.length) problems.push('duplicate titles');
 const counts = Object.fromEntries(
   ERAS.flatMap((era) => LEVELS.map(({ id }) => [`${era} ${id}`, SONGS.filter((s) => s.era === era && s.level === id).length])),
 );
-const perPair = SONGS.length / Object.keys(counts).length;
-if (Object.values(counts).some((n) => n !== perPair)) problems.push(`eras and levels are unequal: ${JSON.stringify(counts)}`);
+if (Object.values(counts).some((n) => n < LEAST_PER_PAIR)) problems.push(`an era and level has under ${LEAST_PER_PAIR} songs: ${JSON.stringify(counts)}`);
 
 const tracks = new Map();
 for (let i = 0; i < ids.length; i += IDS_PER_LOOKUP) {

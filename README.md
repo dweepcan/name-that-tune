@@ -24,9 +24,9 @@ Space plays or replays. The right arrow plays more, or moves to the next song.
 
 ## Songs
 
-Every clip sings the song's name, for most songs within the 12 second step and for the rest within the 24 second step. Where the recording allows it, a clip opens with music only and the singing starts near the end of the 3 second step.
+Most clips sing the song's name within the 12 second step, and some need the 24 second step. The name is never sung in 24 of the clips, all of them big favourites such as Chaiyya Chaiyya and Kajra Re. Where the recording allows it, a clip opens with music only and the singing starts near the end of the 3 second step.
 
-`songs.js` holds 216 songs from three eras: 1950s to 1970s, 1980s and 1990s, and 2000s to now. Each era has 24 easy, 24 medium and 24 hard songs. Each group of three songs in a round has one from each era. Songs from earlier games are left out until an era and level runs out of new ones.
+`songs.js` holds 240 songs from three eras: 1950s to 1970s, 1980s and 1990s, and 2000s to now. Each era has 24 medium songs, 24 hard ones and at least 24 easy ones. Each group of three songs in a round has one from each era. Songs from earlier games are left out until an era and level runs out of new ones.
 
 The song list, linked from the first screen, lets the host switch songs off, move where a clip starts, and check that every clip plays. Those choices are saved in that browser only.
 
