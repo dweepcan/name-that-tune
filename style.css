@@ -74,6 +74,11 @@ body {
 }
 .wire { fill: none; stroke: #2c5e4e; stroke-width: 4; }
 .bulb { --bulb: var(--gold); }
+.bulb[data-state='warm']:nth-of-type(5n + 1) { --bulb: #ff4040; }
+.bulb[data-state='warm']:nth-of-type(5n + 2) { --bulb: #35d873; }
+.bulb[data-state='warm']:nth-of-type(5n + 3) { --bulb: var(--gold); }
+.bulb[data-state='warm']:nth-of-type(5n + 4) { --bulb: #4a9dff; }
+.bulb[data-state='warm']:nth-of-type(5n) { --bulb: #ff7ac6; }
 .bulb[data-team] { --bulb: var(--team); }
 .bulb-cap { fill: #041511; stroke: var(--line); stroke-width: 1; }
 .bulb-glow { fill: var(--bulb); opacity: 0; filter: blur(9px); }
@@ -85,7 +90,7 @@ body {
 .bulb[data-state='current'] .bulb-glass { fill: var(--bulb); stroke: none; }
 .bulb[data-state='won'] .bulb-glow { opacity: .6; }
 .bulb[data-state='missed'] .bulb-glass { fill: #45483c; stroke: #6b6d5c; }
-.bulb[data-state='warm'] .bulb-glow { opacity: .45; animation: twinkle 3.4s ease-in-out calc(var(--i) * -.9s) infinite; }
+.bulb[data-state='warm'] .bulb-glow { opacity: .65; animation: twinkle 3.4s ease-in-out calc(var(--i) * -.9s) infinite; }
 .bulb[data-state='current'] .bulb-glow { opacity: .9; animation: pulse 1.5s ease-in-out infinite; }
 .bulb[data-state='current'] .bulb-glass { fill: var(--candle); animation: pulse-glass 1.5s ease-in-out infinite; }
 
@@ -162,8 +167,7 @@ body {
 }
 .poster-title span { display: block; }
 .poster-title span:nth-child(2) { font-size: .72em; margin-left: 1.05em; color: var(--cream); }
-.poster-hindi { margin-top: 2.6rem; font: 400 3.6rem/1.1 var(--display); color: var(--cream); }
-.poster-billing { margin-top: .5rem; font-size: 1.4rem; font-weight: 600; color: var(--mist); }
+.poster-billing { margin-top: 2.6rem; font-size: 1.4rem; font-weight: 600; color: var(--mist); }
 
 .panel {
   display: grid;
