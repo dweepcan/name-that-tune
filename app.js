@@ -470,7 +470,7 @@ function paintGame() {
   $('more').disabled = clip.status !== 'ready';
   if (next) {
     $('more-label').textContent = `Hear ${count(next.seconds, 'second')}`;
-    $('more-cost').textContent = `Then it is worth ${worth(game, game.step + 1)} points`;
+    $('more-cost').textContent = `Then it is worth ${count(worth(game, game.step + 1), 'point')}`;
   }
   $('give-up').textContent = next ? 'Give up, show the answer' : 'Nobody got it, show the answer';
   $('give-up').classList.toggle('button-gold', !next);

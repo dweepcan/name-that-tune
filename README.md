@@ -10,9 +10,9 @@ Play it at https://dweepcan.github.io/name-that-tune/
 2. The host scans the code on the screen with a phone. The phone shows the answers, so everyone else looks away.
 3. The host presses play. The room hears half a second.
 4. A team shouts a guess. The host presses Correct or Wrong on that team's card.
-5. If nobody knows it, the host plays 1, 3, 6, then 12 seconds. If nobody knows it after 12, the host shows the answer and nobody scores.
+5. If nobody knows it, the host plays 1, 3, 6, 12, then 24 seconds. If nobody knows it after 24, the host shows the answer and nobody scores.
 
-An easy song wins 10, 8, 6, 4 or 2 points, depending on how much was played. Medium songs are worth double and hard songs triple, so a hard song named after half a second wins 30.
+An easy song wins 10, 8, 6, 4, 2 or 1 points, depending on how much was played. Medium songs are worth double and hard songs triple, so a hard song named after half a second wins 30.
 
 Each wrong guess lowers what that team can win on that song. It costs 2 points on an easy song, 4 on a medium one and 6 on a hard one. However many wrong guesses a team makes, it can still win 1 point on an easy song, 2 on a medium one and 3 on a hard one.
 
@@ -24,7 +24,7 @@ Space plays or replays. The right arrow plays more, or moves to the next song.
 
 ## Songs
 
-Where the recording allows it, a clip opens with music only and the singing starts near the end of the 3 second step.
+Every clip sings the song's name, for most songs within the 12 second step and for the rest within the 24 second step. Where the recording allows it, a clip opens with music only and the singing starts near the end of the 3 second step.
 
 `songs.js` holds 216 songs from three eras: 1950s to 1970s, 1980s and 1990s, and 2000s to now. Each era has 24 easy, 24 medium and 24 hard songs. Each group of three songs in a round has one from each era. Songs from earlier games are left out until an era and level runs out of new ones.
 

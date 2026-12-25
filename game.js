@@ -12,6 +12,7 @@ export const STEPS = [
   { seconds: 3, points: 6 },
   { seconds: 6, points: 4 },
   { seconds: 12, points: 2 },
+  { seconds: 24, points: 1 },
 ];
 const WRONG_GUESS_COST = 2;
 const LEAST_POINTS = 1;

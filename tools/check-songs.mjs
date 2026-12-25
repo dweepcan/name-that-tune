@@ -5,7 +5,7 @@ import { ERAS, LEVELS } from '../game.js';
 const NOT_ORIGINAL = /remix|lo-?fi|slowed|reverb|jhankar|cover|unplugged|reprise|karaoke|mashup|recreat|trap|with dialogues/i;
 const ERA_YEARS = { gold: [1950, 1979], retro: [1980, 1999], modern: [2000, 2099] };
 const CLIP_SECONDS = 30;
-// The 12 second step may back up from a late start, but the shorter ones must fit after it.
+// The 12 and 24 second steps may back up from a late start, but the shorter ones must fit after it.
 const LONGEST_STEP_FROM_START = 6;
 const IDS_PER_LOOKUP = 100;
 

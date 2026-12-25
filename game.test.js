@@ -95,15 +95,15 @@ test('any era can open a round', () => {
 
 test('points fall with each step, count double for medium and triple for hard, and stop at the last step', () => {
   for (const [index, expected] of [
-    [EASY, [10, 8, 6, 4, 2]],
-    [MEDIUM, [20, 16, 12, 8, 4]],
-    [HARD, [30, 24, 18, 12, 6]],
-    [9 + EASY, [10, 8, 6, 4, 2]],
-    [9 + HARD, [30, 24, 18, 12, 6]],
+    [EASY, [10, 8, 6, 4, 2, 1]],
+    [MEDIUM, [20, 16, 12, 8, 4, 2]],
+    [HARD, [30, 24, 18, 12, 6, 3]],
+    [9 + EASY, [10, 8, 6, 4, 2, 1]],
+    [9 + HARD, [30, 24, 18, 12, 6, 3]],
   ]) {
     let game = skipTo(newGame(), index);
     const offers = [offer(game, 0)];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       game = act(game, more);
       offers.push(offer(game, 0));
     }
