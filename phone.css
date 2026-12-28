@@ -1,0 +1,220 @@
+/* Layout for screens too small to shrink the television layout onto. index.html loads it only for those. */
+
+:root:not(.sheet) { font-size: clamp(100%, 2.4vmin, 125%); }
+
+.screen { height: 100vh; height: 100dvh; }
+.link, .button { min-height: 2.75rem; }
+.button { font-size: 1.1rem; padding: .5rem 1rem; }
+.button small { font-size: .9rem; }
+button, label { touch-action: manipulation; }
+
+.trees { height: 8rem; }
+.lights { height: 2.75rem; }
+
+/* Setup */
+
+.setup { display: block; height: auto; min-height: 100vh; min-height: 100dvh; max-width: 34rem; padding: 3.4rem .75rem .5rem; }
+.poster { text-align: center; }
+.poster-title { font-size: min(3.4rem, 13.5vw); line-height: 1; }
+.poster-title span { display: inline; }
+.poster-title span:nth-child(2) { font-size: .8em; margin-left: 0; }
+.poster-billing { margin-top: .2rem; font-size: 1rem; }
+.panel { gap: .8rem; margin-top: 1rem; padding: 1rem; }
+.panel legend { padding-bottom: .3rem; font-size: 1.05rem; }
+.choices, .names { gap: .5rem; }
+.choices span { padding: .4rem 0 .2rem; font-size: 1.7rem; }
+.game-size { margin-top: .4rem; }
+.names { grid-template-columns: repeat(auto-fit, minmax(9.2rem, 1fr)); }
+.names .icon { left: .55rem; font-size: 1.2rem; }
+.names input { min-height: 2.75rem; padding: .3rem .2rem .2rem 2.1rem; font-size: 1rem; }
+.button-start { padding: .8rem; font-size: 1.4rem; }
+.setup-list { position: static; display: flex; margin: .4rem auto 0; }
+
+/* Round: everything the host presses stays on one screen, and the bauble takes the space left over. */
+
+.game { justify-content: flex-start; max-width: 40rem; margin: 0 auto; }
+.utilities { position: relative; top: 0; right: 0; flex: none; justify-content: space-between; padding: 1.9rem .6rem 0; }
+.utilities .link { padding: .1rem .9rem 0; }
+.round {
+  position: static;
+  flex: 1;
+  min-height: 0;
+  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  gap: .5rem;
+  width: 100%;
+  padding: 0 .6rem .6rem;
+}
+.offer { order: 2; gap: .2rem; padding: 0; transform: none; }
+.stage { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3rem .6rem; font-size: 1rem; }
+.level { padding: .35em 1em .25em; font-size: .95rem; }
+.offer-worth { display: flex; align-items: baseline; gap: .5rem; }
+.offer-lead, .offer-unit { margin: 0; font-size: 1.3rem; }
+.offer-points { font-size: 3rem; }
+
+.hanger { container-type: size; width: 100%; height: 100%; padding: 0; }
+.hanger .thread { top: -6rem; height: 7rem; }
+.bauble { --bauble: min(100cqw, 90cqh); width: var(--bauble); margin: 0 auto; }
+.play { gap: calc(var(--bauble) * .02); padding-top: calc(var(--bauble) * .04); }
+.play-disc { width: calc(var(--bauble) * .29); height: calc(var(--bauble) * .29); font-size: calc(var(--bauble) * .16); }
+.play-step { font-size: max(1rem, calc(var(--bauble) * .105)); }
+.bars { gap: calc(var(--bauble) * .015); height: calc(var(--bauble) * .14); }
+.bars i { width: calc(var(--bauble) * .022); }
+.failed { left: 50%; width: 15rem; aspect-ratio: auto; inset-block: 15% 0; translate: -50% 0; gap: .1rem; padding: 0; }
+.failed p { max-width: none; margin: 0 0 .2rem; font-size: 1.3rem; text-shadow: 0 .1rem .4rem var(--night); }
+.failed .link { background: rgb(6 32 26 / .8); }
+
+.controls { order: 3; grid-template-columns: 1.15fr 1fr; gap: .5rem; width: 100%; padding: 0; }
+.controls .button { min-height: 3.5rem; padding: .3rem .5rem; font-size: 1.05rem; }
+.controls .button-gold { gap: 0; padding: .3rem .5rem; font-size: 1.2rem; }
+.controls .button:only-child, .controls [hidden] + .button { grid-column: 1 / -1; }
+
+.teams { display: grid; flex: none; grid-template-columns: 1fr 1fr; gap: .5rem; padding: 0 .6rem .6rem; }
+.team { container-type: inline-size; max-width: none; padding: .45rem .5rem .5rem; border-radius: .7rem; box-shadow: inset 0 .25rem 0 var(--team), inset 0 0 0 .08rem var(--line); }
+.team:nth-child(3):last-child { grid-column: 1 / -1; }
+.team-head { gap: .35rem; height: 2rem; }
+.team-head .icon { font-size: 1.1rem; }
+.team-name { font-size: 1rem; line-height: 1; }
+.team-score { font-size: 1.9rem; }
+.team-tries { height: 1.1rem; margin: 0; font-size: .9rem; line-height: 1; }
+.team-buttons { grid-template-columns: minmax(0, 1fr) 2.9rem; gap: .4rem; margin-top: .1rem; }
+.team-buttons .button { min-height: 2.9rem; padding: .2rem; gap: .3rem; font-size: 1rem; }
+.team-buttons .icon { font-size: 1.1rem; }
+.team-wrong span { display: none; }
+@container (max-width: 10.2rem) {
+  .team-name { font-size: .9rem; }
+}
+@container (max-width: 8.6rem) {
+  .team-head .icon, .team-tries .icon, .team-correct .icon { display: none; }
+  .team-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
+
+/* Answer */
+
+.game[data-phase='revealed'] .round { display: none; }
+.answer { position: static; flex: 1; flex-direction: column; justify-content: safe center; gap: .8rem; min-height: 0; padding: .6rem .8rem; overflow-y: auto; }
+.answer-cover { --cover: clamp(5.5rem, 100dvh - 29.5rem, 22rem); width: var(--cover); height: var(--cover); border-width: .3rem; }
+.answer-cover .icon { font-size: calc(var(--cover) * .4); }
+.answer-words { flex: none; width: 100%; text-align: center; }
+.answer-title { --tallest: 4.7; font-size: 2.6rem; }
+.answer-film { margin-top: .3rem; font-size: 1.35rem; }
+.answer-singers { margin-top: .2rem; font-size: 1rem; }
+.answer-winner { margin: .6rem auto 0; padding: .35rem .9rem .2rem; font-size: 1.15rem; }
+.answer-buttons { gap: .5rem; margin-top: .7rem; }
+.answer-buttons .button { flex: 1; min-width: 0; padding: .4rem .5rem; font-size: 1.05rem; }
+.answer-buttons .button-gold { font-size: 1.2rem; }
+.game[data-phase='revealed'] .team { padding: .5rem .6rem .25rem; }
+.game[data-phase='revealed'] .team-score { font-size: 1.9rem; }
+
+/* Final scores */
+
+.finish { display: flex; flex-direction: column; gap: 1.5rem; height: auto; min-height: 100vh; min-height: 100dvh; max-width: 34rem; padding: 0 .6rem 1.5rem; }
+.podium { order: -1; justify-content: center; gap: 1vw; }
+.podium li { --size: min(21.5vw, 7rem); }
+.podium [data-place='1'] { --size: min(27vw, 10rem); }
+.podium .thread { height: 8rem; }
+.podium [data-place='1'] .thread { height: 4rem; }
+.podium [data-place='2'] .thread { height: 6rem; }
+.ornament::before { width: 1.2rem; height: .7rem; }
+.podium p { margin-top: .6rem; font-size: .9rem; }
+.podium .icon { font-size: 1.3rem; }
+.finish-words { width: 100%; padding: 0; text-align: center; align-self: auto; }
+.finish-title { --tallest: 7; font-size: 4rem; }
+.finish-line { margin-top: .8rem; font-size: 1.4rem; }
+.finish-buttons { justify-content: center; gap: .6rem; margin-top: 1.2rem; }
+
+/* Song list */
+
+.list { height: auto; padding: 0 .6rem 2rem; font-size: 1rem; }
+.list-head { flex-wrap: wrap; gap: 0 .6rem; padding: .4rem 0; }
+.list-head h2 { font-size: 1.4rem; }
+.list-head .button { margin-left: auto; padding-inline: .7rem; font-size: 1rem; }
+.list-head p { order: 1; flex-basis: 100%; text-align: center; }
+.list-head p:empty { display: none; }
+.era h3 { display: block; margin: 1.4rem 0 .5rem; font-size: 1.6rem; }
+.era-tally { display: block; }
+.song { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: .5rem; padding: .6rem; }
+.song-include { grid-column: 1 / -1; min-height: 2.75rem; gap: .7rem; }
+.song-words strong { font-size: 1.1em; }
+.song-words span { font-size: .95em; }
+.check { grid-column: 1 / -1; }
+.check:empty { display: none; }
+.small-button { justify-content: center; min-height: 2.75rem; padding: .3rem .4rem; }
+.nudges { gap: 0; }
+.nudge { width: 2.75rem; }
+.nudge-value { width: 3.2rem; line-height: 1.1; }
+
+@media (max-width: 419px) {
+  .song { grid-template-columns: 1.3fr 1fr; }
+  .nudges { grid-column: 1 / -1; }
+  .nudge { flex: 1; }
+  .nudge-value { width: 7rem; }
+}
+
+/* Dialogs */
+
+dialog { max-width: calc(100vw - 1.2rem); max-height: calc(100dvh - 1.2rem); padding: 1.2rem; }
+dialog h2 { font-size: 1.8rem; }
+dialog p { margin: .3rem 0 1rem; font-size: 1.05rem; }
+.answers form { flex-direction: column; gap: .8rem; }
+.qr { width: min(72vw, 38dvh); }
+.answers-words { gap: .6rem; width: 100%; text-align: center; }
+.answers-words h2 { font-size: 1.8rem; }
+.answers-words p { margin: 0; font-size: 1.05rem; }
+.answers-words .link { justify-self: stretch; justify-content: center; }
+.on-tv { display: none; }
+.on-phone { display: inline; }
+
+@media (orientation: portrait) and (max-height: 620px) {
+  body:has(#game:not([hidden])) .lights { display: none; }
+  .utilities { padding-top: .3rem; }
+  .round { gap: .35rem; padding-bottom: .4rem; }
+  .offer { gap: 0; }
+  .offer-lead, .offer-unit { font-size: 1.15rem; }
+  .offer-points { font-size: 2.2rem; }
+  .controls { grid-template-columns: 1.5fr 1fr; }
+  .controls .button { min-height: 2.9rem; padding: .15rem .2rem; font-size: 1rem; }
+  .team { padding-block: .35rem; }
+  .team-head { height: 1.6rem; }
+  .teams { gap: .35rem .5rem; padding-bottom: .4rem; }
+  .answer { gap: .5rem; padding-block: .4rem; }
+  .answer-title { font-size: 2.2rem; }
+}
+
+@media (orientation: landscape) and (max-height: 539px) {
+  .game, .finish { max-width: 60rem; }
+  body:has(#game:not([hidden])) .lights { width: calc(100% - 19rem); }
+  .utilities { position: absolute; right: 0; padding: .3rem .6rem 0; gap: .3rem; z-index: 3; }
+  .round { grid-template: minmax(0, 1fr) / 1fr minmax(0, 1fr) 1fr; padding-top: 2.8rem; }
+  .offer, .controls { order: 0; }
+  .controls { grid-template-columns: 1fr; }
+  .controls .button { min-height: 2.9rem; }
+  .stage { flex-direction: column; }
+  .offer-worth { flex-wrap: wrap; justify-content: center; }
+  .offer-lead { flex-basis: 100%; text-align: center; font-size: 1.1rem; }
+  .hanger .thread { top: -4rem; height: 5rem; }
+  .teams { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .team:nth-child(3):last-child { grid-column: auto; }
+  .answer { flex-direction: row; align-items: safe center; justify-content: center; padding-top: 3.2rem; }
+  .answer-cover { --cover: min(13rem, 100dvh - 9.5rem); }
+  .answer-words { flex: 1; width: auto; text-align: left; }
+  .answer-title { --tallest: 2.8; font-size: 2.4rem; }
+  .answer-winner { margin-left: 0; }
+  .finish { flex-direction: row; align-items: flex-start; }
+  .finish-words { flex: 1; padding-top: 4rem; }
+  .finish-title { --tallest: 4.5; font-size: 3rem; }
+  .podium { order: 0; }
+  .podium li { --size: 4.6rem; }
+  .podium [data-place='1'] { --size: 7rem; }
+  .answers form { flex-direction: row; }
+  .qr { width: min(38vw, 76dvh); flex: none; }
+}
+
+@media (orientation: landscape) and (max-height: 339px) {
+  .answer { padding-block: 3rem .3rem; }
+  .answer-title { --tallest: 2.5; font-size: 2rem; }
+  .answer-film { margin-top: 0; font-size: 1.15rem; }
+  .answer-singers { margin-top: 0; font-size: .9rem; line-height: 1.2; }
+  .answer-winner { margin-top: .3rem; padding-block: .2rem .1rem; font-size: 1rem; }
+  .answer-buttons { margin-top: .4rem; }
+  .answer-buttons .button { min-height: 2.75rem; padding-block: 0; line-height: 1; }
+}

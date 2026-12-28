@@ -201,6 +201,9 @@ function cueClip() {
 
 let audio = null;
 
+// Without this, an iPhone's silent switch mutes the game.
+if (navigator.audioSession) navigator.audioSession.type = 'playback';
+
 async function wakeAudio() {
   if (!audio) {
     audio = new AudioContext();
@@ -481,7 +484,7 @@ function paintGame() {
     $('answer').replaceChildren();
   } else {
     if (!$('answer').hasChildNodes()) $('answer').append(...buildAnswer());
-    fitText($('answer').querySelector('h2'), 6.6, 11.6);
+    fitText($('answer').querySelector('h2'));
   }
 }
 
@@ -553,14 +556,17 @@ function paintTeams() {
   });
 }
 
-/** Gives a headline the largest size, in rem, at which it fits its box. */
-function fitText(node, largest, tallest) {
+/** Shrinks a headline from its size in the stylesheet until it fits its box and is no taller than --tallest, in rem. */
+function fitText(node) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  let size = largest;
+  node.style.fontSize = '';
+  const style = getComputedStyle(node);
+  const tallest = parseFloat(style.getPropertyValue('--tallest'));
+  let size = parseFloat(style.fontSize) / rem;
   do {
     node.style.fontSize = `${size}rem`;
     size -= 0.3;
-  } while (size > 2 && (node.scrollWidth > node.clientWidth || node.offsetHeight > tallest * rem));
+  } while (size > 1.4 && (node.scrollWidth > node.clientWidth || node.offsetHeight > tallest * rem));
 }
 
 function buildAnswer() {
@@ -619,7 +625,7 @@ function paintFinish() {
       ),
     ),
   );
-  fitText($('finish-title'), 9, 18);
+  fitText($('finish-title'));
 }
 
 const LIGHTS_HEIGHT = 116;
@@ -986,7 +992,8 @@ document.addEventListener('click', (event) => {
   if (event.detail > 0) event.target.closest('button')?.blur();
 });
 document.addEventListener('keydown', onKey);
-addEventListener('resize', paintLights);
+// Turning a phone changes the layout, so headlines have to be fitted again.
+addEventListener('resize', render);
 // A headline fitted before its font arrived has to be fitted again.
 document.fonts.addEventListener('loadingdone', render);
 

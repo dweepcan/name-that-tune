@@ -20,6 +20,8 @@ If a clip does not load, the host can swap the song for another of the same era 
 
 End game shows the final scores at any point. Undo takes back one click, including that one.
 
+The game also runs on a phone or tablet, upright or sideways. `phone.css` holds that layout, and the browser applies it only to small screens.
+
 Space plays or replays. The right arrow plays more, or moves to the next song.
 
 ## Songs
